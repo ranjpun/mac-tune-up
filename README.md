@@ -2,7 +2,7 @@
 
 A careful cleaner, optimizer, disk checker and file recovery app for macOS 12 or later, on Apple silicon and Intel. Written in Rust.
 
-**[Download the latest version](https://github.com/ranjpun/mac-tune-up/releases/latest)**
+**All rights reserved.** You may not use, change, share or sell this software without written permission. It comes without a warranty. See [LICENSE](LICENSE).
 
 ## What it does
 
@@ -23,9 +23,9 @@ A careful cleaner, optimizer, disk checker and file recovery app for macOS 12 or
 
 Keep a backup. This is new software, and recovery and clearing have been tested mainly on test data.
 
-## Install
+## Install (with permission only)
 
-1. Download and unzip `Mac.Tune-up.zip`, then move the app to Applications.
+1. Download `Mac.Tune-up.zip` from [Releases](https://github.com/ranjpun/mac-tune-up/releases/latest), unzip it, then move the app to Applications.
 2. The app isn't notarized by Apple, so macOS blocks it the first time. If you trust it, open System Settings > Privacy & Security and click **Open Anyway**.
 
 ## Limits
@@ -47,4 +47,4 @@ Run `./build.sh` on a Mac with Rust and Xcode's command line tools.
 
 ## Licence
 
-[MIT](LICENSE). The Rust libraries it uses keep their own licences, listed in [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt).
+All rights reserved; see [LICENSE](LICENSE). The Rust libraries it uses keep their own licences, listed in [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt).

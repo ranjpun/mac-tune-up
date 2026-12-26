@@ -1,21 +1,26 @@
-MIT License
+Mac Tune-up
+Copyright (c) 2026 ranjpun. All rights reserved.
 
-Copyright (c) 2026 ranjpun
+1. No permission granted. This software, including its source code, app and
+   documentation (the "Software"), is made available for viewing only. Without
+   the copyright holder's prior written permission, you may not use, run, copy,
+   change, merge, publish, share, distribute, sublicense or sell the Software,
+   or any part of it, or make works based on it.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+2. Notices. This notice and the copyright notice must not be removed or
+   changed, and must be kept in every copy of the Software, including any copy
+   made with permission.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+3. Rights that stay in place. Nothing here limits rights that the law does not
+   allow to be limited, or rights that GitHub's Terms of Service give its users
+   to view and fork public repositories on GitHub.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+4. Other people's work. The Rust libraries listed in THIRD-PARTY-LICENSES.txt
+   belong to their authors and keep their own licences. This notice does not
+   apply to them.
+
+5. No warranty. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+   EXPRESS OR IMPLIED, INCLUDING THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR
+   A PARTICULAR PURPOSE AND NONINFRINGEMENT. TO THE EXTENT THE LAW ALLOWS, THE
+   COPYRIGHT HOLDER IS NOT LIABLE FOR ANY CLAIM, DAMAGES, LOSS OF DATA OR OTHER
+   LIABILITY ARISING FROM THE SOFTWARE OR ITS USE.

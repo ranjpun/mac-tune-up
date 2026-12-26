@@ -5,7 +5,8 @@
 <key>CFBundleIdentifier</key><string>local.mactuneup</string><key>CFBundleExecutable</key><string>mactuneup</string>
 <key>CFBundleIconFile</key><string>icon</string><key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>2.1.0</string><key>CFBundleVersion</key><string>210</string>
-<key>LSMinimumSystemVersion</key><string>12.0</string><key>NSHighResolutionCapable</key><true/>
+<key>LSMinimumSystemVersion</key><string>12.0</string><key>NSHumanReadableCopyright</key><string>Copyright © 2026 ranjpun. All rights reserved.</string>
+<key>NSHighResolutionCapable</key><true/>
 <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
 <key>NSDesktopFolderUsageDescription</key><string>To measure how much space it uses.</string>
 <key>NSDocumentsFolderUsageDescription</key><string>To measure how much space it uses.</string>
