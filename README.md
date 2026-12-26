@@ -43,8 +43,6 @@ Run `./build.sh` on a Mac with Rust and Xcode's command line tools.
 
 ## Licence
 
-All rights reserved; see [LICENSE](LICENSE)
-
 ## Licence
 
 All rights reserved; see [LICENSE](LICENSE). The Rust libraries it uses keep their own licences, listed in [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt).
