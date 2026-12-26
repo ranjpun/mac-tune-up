@@ -1,0 +1,180 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Mac Tune-up</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f5f3;--panel:#fff;--side:#e9ebe7;--ink:#1c211e;--dim:#5d6761;--line:#d9ddd7;--ac:#1f6b52;--acink:#fff;--bad:#b3372b;--warn:#8a5a00;--hi:#e3efe9}
+@media(prefers-color-scheme:dark){:root{--bg:#191c1a;--panel:#232725;--side:#1f2321;--ink:#eceeec;--dim:#a2aca6;--line:#363c38;--ac:#6cc5a2;--acink:#0d1f18;--bad:#ff8d80;--warn:#e9b658;--hi:#263a32}}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{font:14px/1.45 -apple-system,system-ui,sans-serif;color:var(--ink);background:var(--bg);display:flex;-webkit-user-select:none;user-select:none}
+nav{width:196px;flex:none;background:var(--side);border-right:1px solid var(--line);padding:14px 10px;overflow:auto}
+nav button{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;padding:7px 11px;border-radius:7px;margin-bottom:2px}nav button:hover{background:var(--line)}nav button.on{background:var(--ac);color:var(--acink)}
+nav p{margin:14px 11px 4px;font-size:12px;color:var(--dim)}
+main{flex:1;overflow:auto;padding:26px 32px 60px}main>div{max-width:780px}
+h1{font-size:23px;margin:0 0 4px;letter-spacing:-.01em}h2{font-size:15px;margin:26px 0 8px}.dim{color:var(--dim)}p{margin:0 0 12px;max-width:64ch}
+button.b{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 14px;border-radius:7px}button.b:hover{border-color:var(--ac)}button.p{background:var(--ac);border-color:var(--ac);color:var(--acink);font-weight:600}button.d{color:var(--bad)}button:disabled{opacity:.45}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.list{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:10px 0}
+.it{display:flex;gap:12px;align-items:center;padding:9px 14px;border-top:1px solid var(--line)}.it:first-child{border-top:0}.it>.g{flex:1;min-width:0}.it .t{overflow-wrap:anywhere}.it .n{font-size:12.5px;color:var(--dim)}.it .s{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--ac)}.bar.w i{background:var(--warn)}
+.big{font-size:34px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin:18px 0}.note{background:var(--hi);border-radius:9px;padding:11px 14px;margin:12px 0}
+.err{color:var(--bad)}.ok{color:var(--ac)}.warn{color:var(--warn)}select,input[type=text]{font:inherit;padding:5px 9px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);max-width:100%}
+#busy{position:fixed;right:20px;bottom:20px;width:380px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 10px 34px #0004;display:none}#busy .bar{margin:9px 0;height:7px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);padding:22px 24px;max-width:470px;width:90%}dialog::backdrop{background:#0006}dialog h2{margin:0 0 8px;font-size:17px}dialog .row{justify-content:flex-end;margin:18px 0 0}
+svg text{fill:var(--dim);font-size:11px}label{display:flex;gap:9px;align-items:center}input[type=checkbox]{accent-color:var(--ac);width:16px;height:16px;flex:none}
+pre{font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;margin:8px 0;-webkit-user-select:text;user-select:text}
+</style></head><body><nav id="nav"></nav><main><div id="v"></div></main>
+<div id="busy"><b id="bs"></b><div class="bar"><i id="bp"></i></div><button class="b" id="bc">Stop</button></div><dialog id="dl"></dialog>
+<script>
+"use strict";
+const $=x=>document.getElementById(x),esc=t=>String(t??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const H=n=>n>=1e12?(n/1e12).toFixed(2)+" TB":n>=1e9?(n/1e9).toFixed(1)+" GB":n>=1e6?Math.round(n/1e6)+" MB":Math.round(n/1e3)+" KB";
+let N=0;const W={};window.reply=(n,r)=>{const f=W[n];delete W[n];f&&f(r)};
+const native=window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.app;
+const ask=(op,a={})=>native?new Promise(r=>{W[++N]=r;native.postMessage(JSON.stringify({n:N,op,a}))}):fetch("/",{method:"POST",body:JSON.stringify({op,a})}).then(r=>r.json());
+const get=async(op,a)=>(await ask(op,a)).ok;
+let running=false;
+async function job(op,a={},quiet){ // returns {err,result,lines}
+  if(running)return{err:"Something is already running. Wait for it to finish.",lines:[]};
+  running=true;document.querySelectorAll("main button").forEach(b=>b.disabled=true);
+  const s=await ask(op,a);if(s.err){running=false;return{err:s.err,lines:[]}}
+  $("bs").textContent="Working…";$("bp").style.width="0";let t=0,j;
+  for(;;){j=await get("job");if(j.done)break;if(t++>2)$("busy").style.display="block";$("bs").textContent=j.status;$("bp").style.width=Math.max(3,j.pct*100)+"%";await new Promise(r=>setTimeout(r,t<8?80:350))}
+  $("busy").style.display="none";running=false;return j}
+$("bc").onclick=()=>{$("bs").textContent="Stopping…";ask("cancel")};
+function confirmBox(title,body,yes,danger){return new Promise(r=>{const d=$("dl");d.innerHTML=`<h2>${esc(title)}</h2><div>${body}</div><div class="row"><button class="b" id="no">Cancel</button><button class="b ${danger?"d":"p"}" id="ye">${esc(yes)}</button></div>`;
+  let v=false;$("no").onclick=()=>d.close();$("ye").onclick=()=>{v=true;d.close()};d.onclose=()=>r(v);d.showModal();$("no").focus()})}
+function tell(title,body){return new Promise(r=>{const d=$("dl");d.innerHTML=`<h2>${esc(title)}</h2><div>${body}</div><div class="row"><button class="b p" id="no">OK</button></div>`;$("no").onclick=()=>d.close();d.onclose=r;d.showModal()})}
+const lines=j=>(j.lines||[]).length?`<div class="list">${j.lines.map(l=>`<div class="it"><div class="g t">${esc(l)}</div></div>`).join("")}</div>`:"";
+const fail=j=>`<p class="err">${esc(j.err)}</p>`+lines(j);
+const V=$("v");let autoScan=false,page="home",disks=null,target="";
+const P={home:["Overview",home],clean:["Clean",clean],space:["What's using space",space],memory:["Memory",memory],disks:["Disks",disksPage],recover:["Recover files",recover],drive:["Move to a drive",drive],maint:["Maintenance",maint],back:["Background helpers",back],sets:["Hidden settings",sets],apps:["Uninstall apps",apps],hist:["History",hist]};
+$("nav").innerHTML=Object.entries(P).map(([k,[n]])=>(k=="disks"?"<p>Drives</p>":k=="maint"?"<p>System</p>":"")+`<button data-k="${k}">${n}</button>`).join("");
+$("nav").onclick=e=>{const k=e.target.dataset.k;if(k)go(k)};
+function go(k){if(running)return;page=k;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.k==k));V.innerHTML="";P[k][1]()}
+const head=(t,s)=>`<h1>${t}</h1><p class="dim">${s}</p>`;
+const checked=()=>[...document.querySelectorAll("[data-i]:checked")].map(x=>+x.dataset.i);
+
+async function getDisks(force){if(!disks||force){const j=await job("disks");disks=j.result||[]}return disks}
+const ext=()=>{const l=(disks||[]).filter(d=>!d.internal&&d.mount.startsWith("/Volumes/")),n=new Set(l.map(d=>d.name+" - Data"));return l.filter(d=>!n.has(d.name))};
+async function picker(){await getDisks();if(target&&!ext().some(d=>d.id==target))target="";
+  return `<div class="row"><label>Drive <select id="tg"><option value="">This Mac</option>${ext().map(d=>`<option value="${esc(d.id)}" ${d.id==target?"selected":""}>${esc(d.name)} (external)</option>`).join("")}</select></label><button class="b" id="rf">Refresh drives</button></div>`}
+function wirePicker(f){$("tg").onchange=()=>{target=$("tg").value;f()};$("rf").onclick=async()=>{await getDisks(true);go(page)}}
+
+async function home(){
+  const s=await get("state"),sp=await get("space");
+  const low=s.free<25e9||s.free<s.total*.1;
+  V.innerHTML=head("Mac Tune-up","Everything here shows you what it will do first.")+
+  `<div id="up"></div><div class="two"><section><div class="big">${H(s.free)}</div><div class="dim">free of ${H(s.total)}</div><div class="bar ${low?"w":""}" style="margin:12px 0"><i style="width:${100-s.free/s.total*100}%"></i></div><button class="b p" id="od">Optimize storage</button></section>
+  <section><div class="big" id="mf">–</div><div class="dim" id="mt">memory available</div><div class="bar" id="mb" style="margin:12px 0"><i id="mi" style="width:0"></i></div><button class="b p" id="om">Optimize memory</button></section></div><div id="out"></div>
+  <h2>Free space over time</h2><div id="ch"></div>
+  <div class="list"><div class="it"><label class="g"><input type="checkbox" id="w" ${s.watch?"checked":""}><span><span class="t">Watch free space every hour</span><br><span class="n">If it falls by 5 GB, you get a notification naming what grew.</span></span></label></div>
+  <div class="it"><label class="g"><input type="checkbox" id="ac" ${s.autocare?"checked":""}><span><span class="t">Clear old caches when space is low</span><br><span class="n">Only below 20 GB free, and only caches untouched for 30 days.</span></span></label></div></div>
+  <h2>Health check</h2><p class="dim">Disk hardware, battery and security settings.</p><button class="b" id="hc">Run health check</button><div id="ho"></div>
+  <h2>Updates</h2><div class="row"><span>Version ${esc(s.version)}</span><button class="b" id="uc">Check for updates</button><label><input type="checkbox" id="ua" ${s.autoupdate?"checked":""}>Check once a day</label></div><p id="us" class="dim">Checking asks GitHub for the latest version number. Nothing about your Mac is sent.</p>`;
+  const news=async force=>{let u;do{u=await get("updateinfo");if(u.busy)await new Promise(r=>setTimeout(r,300))}while(u.busy&&page=="home");if(page!="home")return;
+    if(u.newer){$("up").innerHTML=`<div class="note"><b>Version ${esc(u.latest)} is available.</b> <button class="b" id="ug">Open download page</button></div>`;$("ug").onclick=()=>ask("open",{what:"update"})}
+    if(force)$("us").textContent=u.err||(u.newer?`Version ${u.latest} is available.`:"You have the latest version.")};
+  ask("updatecheck").then(()=>news(false));$("uc").onclick=async()=>{$("us").textContent="Checking…";await ask("updatecheck",{force:true});news(true)};$("ua").onchange=()=>ask("updateauto",{on:$("ua").checked});
+  chart(sp);
+  const setw=async()=>{const j=await job("watch",{on:$("w").checked||$("ac").checked,auto:$("ac").checked});if(j.err)await tell("That didn't work",esc(j.err));go("home")};
+  $("w").onchange=()=>{if(!$("w").checked)$("ac").checked=false;setw()};$("ac").onchange=setw;
+  $("od").onclick=()=>{target="";autoScan=true;go("clean");};
+  $("om").onclick=()=>go("memory");
+  $("hc").onclick=async()=>{const j=await job("health");enable();$("ho").innerHTML=j.err?fail(j):`<div class="list">${j.result.map(x=>`<div class="it"><div class="g t">${esc(x.name)}</div><div class="${x.ok===false?"warn":"dim"}">${x.ok===false?"Needs attention: ":""}${esc(x.text)}</div></div>`).join("")}</div>`};
+  const j=await job("memory");enable();if(page=="home"&&j.result){const m=j.result.mem;$("mf").textContent=m.free>=0?Math.round(m.free)+"%":"–";$("mt").textContent=`memory available of ${Math.round(m.total/2**30)} GB, ${["","comfortable","under pressure","","critical"][m.level]||"comfortable"}`;$("mi").style.width=(100-m.free)+"%";$("mb").classList.toggle("w",m.level>1)}
+}
+const enable=()=>document.querySelectorAll("main button").forEach(b=>b.disabled=false);
+function chart(s){const p=s.points||[];if(p.length<2){$("ch").innerHTML=`<p class="dim">Turn on the hourly watch below to start this chart.</p>`;return}
+  const x0=p[0][0],x1=p[p.length-1][0],mx=Math.max(...p.map(a=>a[1]))*1.1,X=t=>44+(t-x0)/(x1-x0||1)*690,Y=v=>120-v/mx*105,d=t=>new Date(t*1e3).toLocaleDateString(undefined,{day:"numeric",month:"short"});
+  $("ch").innerHTML=`<svg viewBox="0 0 740 145" width="100%" role="img" aria-label="Free space over time"><line x1="44" x2="734" y1="120" y2="120" stroke="var(--line)"/><text x="38" y="${Y(mx/1.1)+4}" text-anchor="end">${Math.round(mx/1.1e9)} GB</text><text x="38" y="123" text-anchor="end">0</text><polyline fill="none" stroke="var(--ac)" stroke-width="2" points="${p.map(a=>X(a[0]).toFixed(1)+","+Y(a[1]).toFixed(1)).join(" ")}"/><text x="44" y="138">${d(x0)}</text><text x="734" y="138" text-anchor="end">${d(x1)}</text></svg>`+
+  (s.events||[]).slice(-5).reverse().map(e=>`<div class="note"><b>${new Date(e.t*1e3).toLocaleString()}</b>: free space fell from ${H(e.from)} to ${H(e.to)}.<br>${e.why.length?e.why.map(esc).join("<br>"):"No single folder explains it. It may be macOS's own temporary files."}</div>`).join("")}
+
+async function clean(){
+  V.innerHTML=head("Clean","Finds caches, old logs and other data that apps can rebuild. Unsaved work and recovery files are always kept.")+await picker()+`<div class="row"><button class="b p" id="sc">Scan</button></div><div id="out"></div>`;enable();wirePicker(clean);
+  $("sc").onclick=async()=>{const j=await job("scan",{vol:target});enable();if(j.err)return $("out").innerHTML=fail(j);const r=j.result;
+    if(!r.length)return $("out").innerHTML=`<p>Nothing worth clearing on this drive.</p>`;
+    $("out").innerHTML=`<div class="list">${r.map(x=>`<label class="it"><input type="checkbox" data-i="${x.id}" data-b="${x.bytes}" ${x.safe?"checked":""}><div class="g"><div class="t">${esc(x.label)}</div><div class="n">${esc(x.note)}</div></div><div class="s">${H(x.bytes)}</div></label>`).join("")}</div><div class="row"><button class="b p" id="cl"></button></div>`;
+    const sum=()=>{const n=[...document.querySelectorAll("[data-i]:checked")].reduce((a,x)=>a+ +x.dataset.b,0);$("cl").textContent=`Clear ${H(n)}`;$("cl").disabled=!n};sum();$("out").onchange=sum;
+    $("cl").onclick=async()=>{const ids=checked();if(!await confirmBox("Clear the selected items?","<p>Caches are deleted for good and rebuilt by their apps, which may open more slowly the first time. Anything in use is skipped.</p>",$("cl").textContent))return;
+      const j=await job("clean",{ids});enable();$("out").onchange=null;if(j.err)return $("out").innerHTML=fail(j);const q=j.result,gain=q.after-q.before;
+      $("out").innerHTML=`<div class="note"><b>Cleared ${H(q.cleared)}.</b> Free space went from ${H(q.before)} to ${H(q.after)}.${gain<q.cleared*.6?" macOS can take a while to release the rest, especially if snapshots still hold it.":""}</div>`+lines(j)}};if(autoScan){autoScan=false;$("sc").click()}}
+
+async function space(){
+  V.innerHTML=head("What's using space","Measures the biggest folders. Nothing is changed.")+await picker()+`<div class="row"><button class="b p" id="sc">Measure</button></div><div id="out"></div>`;enable();wirePicker(space);
+  $("sc").onclick=async()=>{const j=await job("report",{vol:target});enable();if(j.err)return $("out").innerHTML=fail(j);const r=j.result,mx=r.big[0]?.bytes||1;
+    $("out").innerHTML=(r.full?"":`<div class="note">Some folders can't be measured without Full Disk Access. <button class="b" id="fd">Open that setting</button></div>`)+
+    (r.hints.length?`<h2>Worth a look</h2><div class="list">${r.hints.map(x=>`<div class="it"><div class="g"><div class="t">${esc(x.name)}</div><div class="n">${esc(x.note)}</div></div><div class="s">${H(x.bytes)}</div></div>`).join("")}</div>`:"")+
+    (r.snapshots.length?`<h2>Time Machine snapshots on this Mac</h2><p>${r.snapshots.length} stored. Deleted files keep using space until the snapshots holding them are gone.</p><button class="b d" id="sn">Delete snapshots</button>`:"")+
+    `<h2>Largest folders</h2><div class="list">${r.big.map((x,i)=>`<div class="it"><div class="g"><div class="t">${esc(x.name)}</div><div class="bar" style="height:5px;margin-top:5px"><i style="width:${x.bytes/mx*100}%"></i></div></div><div class="s">${H(x.bytes)}</div><button class="b" data-r="${i}">Show</button></div>`).join("")}</div>`;
+    document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>ask("reveal",{path:r.big[b.dataset.r].path}));
+    if($("fd"))$("fd").onclick=()=>ask("open",{what:"fda"});
+    if($("sn"))$("sn").onclick=async()=>{if(!await confirmBox("Delete these snapshots?","<p>You won't be able to restore files from those moments unless they're also on a backup drive.</p>","Delete snapshots",1))return;const j=await job("snapshots");enable();await tell(j.err?"That didn't work":"Snapshots deleted",j.err?esc(j.err):`Free space is now ${H(j.result.after)}.`);go("space")}}}
+
+async function memory(){
+  V.innerHTML=head("Memory","Closing or restarting idle apps gives memory back. Apps can still ask you to save first.")+`<div id="out"></div>`;
+  const j=await job("memory");enable();if(j.err)return $("out").innerHTML=fail(j);const m=j.result.mem,a=j.result.apps;
+  $("out").innerHTML=`<p><b>${Math.round(m.free)}% available</b> of ${Math.round(m.total/2**30)} GB, with ${H(m.swap)} overflowing onto the disk.</p>
+  <div class="list">${a.map(x=>`<label class="it"><input type="checkbox" data-i="${x.id}" ${x.suggest?"checked":""} ${x.keep?"disabled":""}><div class="g"><div class="t">${esc(x.name)}</div><div class="n">${x.keep?"Kept running":x.cpu<1?"Idle":"Working now"}</div></div><div class="s">about ${H(x.bytes)}</div></label>`).join("")}</div>
+  <div class="row"><button class="b p" id="q">Close selected apps</button><button class="b" id="r">Restart selected apps</button><button class="b" id="f">Refresh</button></div><p class="dim">Idle apps using over 300 MB are preselected. Restarting helps when an app has slowly grown.</p>`;
+  $("f").onclick=()=>go("memory");
+  const f=async k=>{const ids=checked();if(!ids.length)return;if(!await confirmBox(k?"Restart these apps?":"Close these apps?","<p>"+ids.map(i=>esc(a.find(x=>x.id==i).name)).join(", ")+"</p>",k?"Restart":"Close"))return;const j=await job("freemem",{ids,relaunch:k});enable();
+    $("out").innerHTML=j.err?fail(j):`<div class="note">Available memory went from ${Math.round(j.result.before.free)}% to <b>${Math.round(j.result.after.free)}%</b>.</div>`+lines(j)+`<button class="b" onclick="go('memory')">Back to the list</button>`};
+  $("q").onclick=()=>f(false);$("r").onclick=()=>f(true)}
+
+async function disksPage(){
+  V.innerHTML=head("Disks","Check, repair, mount and eject drives. To erase or format one, use Apple's Disk Utility.")+`<div class="row"><button class="b" id="rf">Refresh</button><button class="b" id="du">Open Disk Utility</button></div><div id="out"></div><div id="res"></div>`;
+  $("rf").onclick=async()=>{disks=null;go("disks")};$("du").onclick=()=>ask("open",{what:"diskutil"});
+  await getDisks();enable();
+  $("out").innerHTML=`<div class="list">${disks.filter(d=>!d.virtual||!d.whole).map(d=>{const u=d.free&&d.size?1-d.free/d.size:0;return`<div class="it"><div class="g"><div class="t">${d.whole?"<b>":""}${esc(d.name||d.id)}${d.whole?"</b>":""}</div><div class="n">${[d.internal?"Internal":"External",d.whole?"whole drive":d.fs,H(d.size),d.free?H(d.free)+" free":"",d.whole?(d.smart=="Verified"?"hardware OK":d.smart=="Failing"?"HARDWARE FAILING":""):"",d.encrypted?"encrypted":""].filter(Boolean).map(esc).join(", ")}</div>${u?`<div class="bar" style="height:5px;margin-top:6px"><i style="width:${u*100}%"></i></div>`:""}</div>
+  <button class="b" data-a="verify" data-d="${esc(d.id)}">Check</button>${d.internal?"":d.whole?`<button class="b" data-a="eject" data-d="${esc(d.id)}">Eject</button>`:`<button class="b" data-a="repair" data-d="${esc(d.id)}">Repair</button><button class="b" data-a="${d.mount?"unmount":"mount"}" data-d="${esc(d.id)}">${d.mount?"Unmount":"Mount"}</button>`}</div>`}).join("")}</div>`;
+  $("out").onclick=async e=>{const b=e.target.closest("[data-a]");if(!b||b.disabled)return;const w=b.dataset.a;
+    if(w=="repair"&&!await confirmBox("Repair this volume?","<p>Back up anything important on it first. If the drive is failing, make a copy from Recover files before repairing.</p>","Repair"))return;
+    const j=await job("diskaction",{what:w,id:b.dataset.d});enable();if(w!="verify"&&w!="repair"&&!j.err){disks=null;return go("disks")}
+    $("res").innerHTML=`<h2>Result</h2>`+(j.err?`<p class="err">${esc(j.err)}</p>`:`<p class="ok">No problems reported.</p>`)+`<pre>${esc(j.lines.join("\n"))}</pre>`;$("res").scrollIntoView()}}
+
+let rc={src:"",save:""};
+async function recover(){
+  V.innerHTML=head("Recover files","Searches memory cards, USB sticks, external drives and disk images for deleted files. The drive being searched is never written to.");
+  await getDisks();const L=disks.filter(d=>!d.internal&&!(d.virtual&&d.whole)&&d.size);
+  V.innerHTML+=`<div class="note"><b>Stop using the drive that lost the files.</b> New files can overwrite the old ones. Check these first: <button class="b" id="tr">Trash</button> <button class="b" id="tm">Time Machine</button></div>
+  <h2>1. Where were the files?</h2><div class="row"><select id="src"><option value="">Choose a drive</option>${L.map(d=>`<option value="${esc(d.id)}" ${d.encrypted?"disabled":""}>${esc(d.name||d.id)}, ${H(d.size)}${d.whole?" (whole drive)":""}${d.encrypted?" (encrypted)":""}</option>`).join("")}<option value="image">A disk image file</option></select><button class="b" id="rf">Refresh drives</button></div><p id="im" class="dim"></p>
+  <h2>2. What kind of files?</h2><div class="row">${[["photos","Photos"],["video","Video"],["audio","Audio"],["documents","Documents"],["design","InDesign, Photoshop, fonts"],["archives","Zip files"]].map(([k,n])=>`<label><input type="checkbox" class="k" value="${k}" checked>${n}</label>`).join("")}</div>
+  <h2>3. Where should recovered files go?</h2><div class="row"><button class="b" id="sv">Choose folder</button><span id="svp" class="dim">${esc(rc.save||"It must be on a different drive")}</span></div>
+  <div class="row" style="margin-top:22px"><button class="b p" id="gos">Start recovery</button><button class="b" id="cp">Copy the whole drive first</button></div><p class="dim">If a drive is failing, copy it first, then recover from the copy.</p><div id="out"></div>
+  <h2>What to expect</h2><p class="dim">Cards and sticks (FAT and exFAT) can give back original names. Elsewhere, files are found by their contents, so names are lost, files you never deleted may appear too, and files stored in pieces can be damaged.</p><p class="dim">The internal disk isn't offered. Modern Macs encrypt it and wipe deleted data, so scanning can't bring those files back. Use the Trash or Time Machine.</p>`;enable();
+  $("tr").onclick=()=>ask("open",{what:"trash"});$("tm").onclick=()=>ask("open",{what:"tm"});$("rf").onclick=()=>{disks=null;go("recover")};
+  $("src").onchange=async()=>{if($("src").value!="image")return $("im").textContent="";const j=await job("choose",{what:"image"});enable();if(j.result)$("im").textContent=j.result;else $("src").value=""};
+  $("sv").onclick=async()=>{const j=await job("choose",{what:"save"});enable();if(j.result){rc.save=j.result;$("svp").textContent=j.result}};
+  const run=async image=>{if(!$("src").value)return tell("Choose a drive first","Pick the drive that lost the files.");const j=await job("recover",{id:$("src").value,image,kinds:[...document.querySelectorAll(".k:checked")].map(x=>x.value)});enable();if(j.err)return $("out").innerHTML=fail(j);const r=j.result;
+    $("out").innerHTML=`<div class="note">${image?`<b>Copy finished:</b> ${H(r.bytes)}.`:`<b>Found ${r.files} files</b> (${H(r.bytes)}), ${r.named} with their original names.`}${r.bad?` ${H(r.bad)} couldn't be read.`:""}${r.stopped?" You stopped the scan early.":""}${r.full?" It stopped because the destination was nearly full.":""} <button class="b" id="op">Show files</button></div>`;$("op").onclick=()=>ask("reveal",{path:r.folder})};
+  $("gos").onclick=()=>run(false);$("cp").onclick=()=>run(true)}
+
+async function drive(){
+  V.innerHTML=head("Move to a drive","Moves a big folder to an external drive and leaves a link, so it still opens from its old place while the drive is connected.");
+  await getDisks();enable();const s=await get("state"),L=ext().filter(d=>/APFS/i.test(d.fs));
+  V.innerHTML+=(L.length?`<div class="row"><label>Drive <select id="dr">${L.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}, ${H(d.free)} free</option>`).join("")}</select></label><button class="b p" id="mv">Choose a folder to move</button><button class="b" id="ah">Show drive in home folder and on Desktop</button></div>`:`<p>Connect an external drive in APFS format to use this.</p>`)+`<div id="out"></div><h2>Moved folders</h2>`+
+  (s.moved&&s.moved.length?`<div class="list">${s.moved.map((m,i)=>`<div class="it"><div class="g"><div class="t">${esc(m.name)}</div><div class="n">${m.there?"Drive connected":"Drive not connected, so it won't open"}${m.original?". The original is still on this Mac":""}</div></div>${m.original&&m.there?`<button class="b d" data-o="${i}">Delete original</button>`:""}<button class="b" data-b="${i}" ${m.there?"":"disabled"}>Bring back</button></div>`).join("")}</div>`:`<p class="dim">None yet.</p>`);
+  const done=async(j,t)=>{enable();await tell(j.err?"Nothing was moved":t,j.err?esc(j.err):"Every file was compared after copying.");go("drive")};
+  if($("mv"))$("mv").onclick=async()=>{const c=await job("choose",{what:"move"});enable();if(!c.result)return;if(!await confirmBox("Move this folder?",`<p>${esc(c.result)}</p><p>It will open only while the drive is connected. The original stays until you delete it.</p>`,"Move folder"))return;done(await job("move",{path:c.result,id:$("dr").value}),"Moved and verified")};
+  if($("ah"))$("ah").onclick=async()=>{const j=await job("athome",{id:$("dr").value});enable();tell(j.err?"That didn't work":"Done",esc(j.err||"The drive now opens from your home folder and shows on the Desktop."))};
+  document.querySelectorAll("[data-o]").forEach(b=>b.onclick=async()=>{if(await confirmBox("Delete the original?","<p>The drive will then hold the only copy, unless you have a backup.</p>","Delete original",1)){const j=await job("deloriginal",{i:+b.dataset.o});enable();if(j.err)await tell("The original was kept",esc(j.err));go("drive")}});
+  document.querySelectorAll("[data-b]").forEach(b=>b.onclick=async()=>done(await job("back",{i:+b.dataset.b}),"It's back on this Mac"))}
+
+function maint(){const T=[["verify","Check the startup disk","Looks for errors. The Mac may pause for a moment."],["openwith","Rebuild the Open With menu","Fixes duplicate or missing apps."],["quicklook","Reset Quick Look previews","Fixes wrong or blank previews."],["dns","Clear saved network addresses","Fixes some sites not loading. Needs your password."],["finder","Restart Finder, Dock and menu bar","Fixes a stuck Desktop or menu bar."],["spotlight","Rebuild the Spotlight index","Only if search is broken. Slows the Mac for a few hours. Needs your password."]];
+  V.innerHTML=head("Maintenance","These fix specific problems. A healthy Mac doesn't need them regularly.")+`<div class="list">${T.map(t=>`<label class="it"><input type="checkbox" class="m" value="${t[0]}" ${t[0]=="verify"?"checked":""}><div class="g"><div class="t">${t[1]}</div><div class="n">${t[2]}</div></div></label>`).join("")}</div><div class="row"><button class="b p" id="r">Run selected</button></div><div id="out"></div>`;
+  $("r").onclick=async()=>{const j=await job("maintain",{ids:[...document.querySelectorAll(".m:checked")].map(x=>x.value)});enable();$("out").innerHTML=j.err?fail(j):lines(j)}}
+
+async function back(){const draw=j=>{enable();if(j.err)return V.innerHTML=head("Background helpers","")+fail(j);const r=j.result;
+  V.innerHTML=head("Background helpers","Small programs that start with your Mac. Turn off the ones you don't need, and back on at any time.")+(r.optional.length?`<div class="list">${r.optional.map(x=>`<label class="it"><input type="checkbox" data-h="${esc(x.id)}" ${x.on?"checked":""}><div class="g"><div class="t">${esc(x.note)}</div><div class="n">${esc(x.id)}</div></div></label>`).join("")}</div>`:"<p>None of the known optional helpers are installed.</p>")+`<h2>Left alone</h2><p class="dim">Security, licensing, update and unrecognised helpers can't be changed here. <button class="b" id="li">Open Login Items</button></p><pre>${esc(r.others.join("\n"))}</pre>`;
+  $("li").onclick=()=>ask("open",{what:"login"});document.querySelectorAll("[data-h]").forEach(c=>c.onchange=async()=>{const j=await job("helper",{id:c.dataset.h,on:c.checked});if(j.err)await tell("That didn't work",esc(j.err));draw(j.err?await job("helpers"):j)})};draw(await job("helpers"))}
+
+async function sets(){const draw=j=>{enable();if(j.err)return V.innerHTML=head("Hidden settings","")+fail(j);V.innerHTML=head("Hidden settings","Options macOS doesn't show. Turning one off puts back what you had before.")+["Speed","Finder","Screenshots"].map(g=>`<h2>${g}</h2><div class="list">${j.result.filter(x=>x.group==g).map(x=>`<label class="it"><input type="checkbox" data-s="${x.id}" ${x.on?"checked":""}><div class="g t">${esc(x.label)}</div></label>`).join("")}</div>`).join("");
+  document.querySelectorAll("[data-s]").forEach(c=>c.onchange=async()=>{const j=await job("setting",{id:c.dataset.s,on:c.checked});if(j.err)await tell("That didn't work",esc(j.err));draw(j.err?await job("settings"):j)})};draw(await job("settings"))}
+
+async function apps(){V.innerHTML=head("Uninstall apps","Moves an app and its own support files to the Trash, so you can put them back.")+`<div id="out"></div>`;const j=await job("installed");enable();if(j.err)return $("out").innerHTML=fail(j);const r=j.result.sort((a,b)=>a.name.localeCompare(b.name));
+  $("out").innerHTML=`<input type="text" id="q" placeholder="Find an app" aria-label="Find an app"><div class="list" id="al"></div>`;
+  const d=()=>{$("al").innerHTML=r.filter(x=>x.name.toLowerCase().includes($("q").value.toLowerCase())).map(x=>`<div class="it"><div class="g"><div class="t">${esc(x.name)}</div>${x.own?`<div class="n">Use its own uninstaller</div>`:""}</div>${x.own?"":`<button class="b d" data-u="${x.id}">Uninstall</button>`}</div>`).join("")||`<div class="it">No match.</div>`};d();$("q").oninput=d;
+  $("al").onclick=async e=>{const b=e.target.closest("[data-u]");if(!b)return;const i=+b.dataset.u,p=await get("unpreview",{i});if(!p||!await confirmBox("Move these to the Trash?",`<pre>${p.map(esc).join("\n")}</pre>`,"Move to Trash",1))return;const j=await job("uninstall",{i});enable();await tell(j.err?"That didn't work":"Moved to the Trash",j.err?esc(j.err):"Empty the Trash when you're sure.");go("apps")}}
+
+async function hist(){const h=await get("history");V.innerHTML=head("History","Everything this program has changed, newest first.")+(h.length?`<div class="list">${h.map(l=>{const[a,b]=l.split("\t");return`<div class="it"><div class="s dim">${esc(a)}</div><div class="g t">${esc(b)}</div></div>`}).join("")}</div>`:`<p>Nothing yet.</p>`)}
+go("home");
+</script></body></html>
