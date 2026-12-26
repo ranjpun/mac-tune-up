@@ -43,7 +43,7 @@ Run `./build.sh` on a Mac with Rust and Xcode's command line tools.
 
 ## Licence
 
-[MIT](LICENSE)
+All rights reserved; see [LICENSE](LICENSE)
 
 ## Licence
 
